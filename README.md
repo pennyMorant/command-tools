@@ -2,12 +2,33 @@
 
 个人命令工具库：一个入口 `kit`，每个命令一个文件。Mac 和 Linux 都能用，不用装别的东西。
 
+## 一键安装
+
+Mac 或 Linux，需要有 git：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/pennyMorant/command-tools/main/install.sh | bash
+```
+
+装在 `~/.command-tools`，之后在任何目录都能用 `kit`。再运行一次，或运行
+`kit update`，就会更新。已经克隆了仓库的话，在里面运行 `./install.sh`。
+
+## 命令目录
+
+| 命令 | 作用 | 在哪里用 |
+| --- | --- | --- |
+| `kit ssh key` | 生成临时密钥，默认 24 小时失效 | Mac |
+| `kit ssh revoke` | 收回密钥 | Mac |
+| `kit copy server check` | 查看系统、资源、端口和域名指向，不做改动 | 服务器 |
+| `kit copy mbc settings` | 逐项填写 MBC WalkWith 的 R2 信息 | 服务器 |
+| `kit copy mbc install` | 安装 MBC WalkWith 的后端、网站和管理后台 | 服务器 |
+
 ## 使用
 
 ```sh
-./install.sh                 # 只需一次，之后在任何目录都能用 kit
 kit                          # 打开菜单，按编号选
 kit help                     # 全部命令
+kit help ssh key             # 一个命令的说明
 kit ssh key --name church    # 直接运行一个命令
 kit copy server check        # 打包成一行，到服务器上粘贴运行
 ```
@@ -20,7 +41,8 @@ kit copy server check        # 打包成一行，到服务器上粘贴运行
 kit new 分类 命令
 ```
 
-会新建 `commands/分类/命令.sh`，改好就能用，会自动出现在菜单和帮助里，不用在别处登记。
+会新建 `commands/分类/命令.sh`，改好就能用，会自动出现在菜单和帮助里。
+再在上面的命令目录里加一行。
 
 ```bash
 # summary: 一句话说明

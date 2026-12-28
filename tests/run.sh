@@ -22,6 +22,8 @@ for file in "$root"/commands/*/*.sh; do
   done
   grep -qxE 'server|mac|any' <<< "$(sed -n 's/^# where: *//p' "$file")" || fail "${file} 的 where 不对"
   grep -q '^run() {' "$file" || fail "${file} 没有 run"
+  name="$(basename "$(dirname "$file")") $(basename "$file" .sh)"
+  grep -qE "^\\| \`kit (copy )?${name}\`" "${root}/README.md" || fail "README 的命令目录里没有 ${name}"
 done
 
 [[ "$("$kit" help)" == *revoke* ]] || fail "帮助里没有列出命令"
@@ -52,4 +54,11 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   refused "$kit" ssh key --name
   refused "$kit" server check
 fi
+
+# 在仓库里安装，用的就是这个仓库；不盖掉别的程序。
+cp "${root}/install.sh" "$work/"
+"${work}/install.sh" > /dev/null
+[[ "$(readlink "${HOME}/.local/bin/kit")" == */kit ]] || fail "没有装好"
+rm "${HOME}/.local/bin/kit" && touch "${HOME}/.local/bin/kit"
+refused "${work}/install.sh"
 echo "全部通过"
