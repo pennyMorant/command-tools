@@ -53,6 +53,20 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   refused "$kit" ssh key --name "a;b"
   refused "$kit" ssh key --name
   refused "$kit" server check
+else
+  # 服务器上生成的密钥：给 Mac 的那一行存下来的，就是允许登录的那一把。
+  "$kit" ssh key --name test --hours 3 > "${work}/said"
+  list="${HOME}/.ssh/authorized_keys"
+  grep -q '^expiry-time="[0-9]*" ssh-ed25519 .* kit-test$' "$list" || fail "没有允许登录"
+  [[ ! -e "${HOME}/.ssh/kit_test" ]] || fail "私钥留在了服务器上"
+  bash -c "$(grep 'base64 -d' "${work}/said")" > /dev/null
+  [[ "$(cat "$list")" == *"$(ssh-keygen -y -f "${HOME}/.ssh/kit_test" | awk '{ print $2 }')"* ]] \
+    || fail "两边不是同一把密钥"
+  "$kit" ssh key --name test > /dev/null
+  [[ "$(grep -c kit-test "$list")" -eq 1 ]] || fail "旧的同名密钥还在"
+  "$kit" ssh revoke --name test > /dev/null
+  refused grep -q kit-test "$list"
+  refused "$kit" ssh revoke --name test
 fi
 
 # 在仓库里安装，用的就是这个仓库；不盖掉别的程序。root 会装到真正的

@@ -1,10 +1,11 @@
 # shellcheck shell=bash
-# summary: 收回一把密钥：删掉本机的，并复制服务器上要粘贴的删除命令
-# where: mac
+# summary: 收回一把密钥，让它不能再登录
+# where: any
 # usage: kit ssh revoke [--name 名字]
+# usage: 在服务器上运行会直接收回；在 Mac 上运行会删掉 Mac 上的，并复制服务器要粘贴的一行
 
 run() {
-  local name="" key
+  local name="" key list="${HOME}/.ssh/authorized_keys"
   while (($#)); do
     case "$1" in
       --name) name="$(option_value "$@")"; shift 2 ;;
@@ -13,6 +14,12 @@ run() {
   done
   [[ -n "$name" ]] || name="$(ask "密钥的名字" "temp")"
   [[ "$name" =~ ^[a-z0-9_]+$ ]] || die "名字只用小写字母、数字和下划线。"
+  if [[ "$(uname -s)" == "Linux" ]]; then
+    grep -qs " kit-${name}\$" "$list" || die "这台服务器上没有叫 ${name} 的密钥。"
+    sed -i "/ kit-${name}\$/d" "$list"
+    ok "已收回，${name} 不能再登录。"
+    return
+  fi
   key="${HOME}/.ssh/kit_${name}"
   if [[ -f "$key" ]]; then
     confirm "删除 ${key}？"

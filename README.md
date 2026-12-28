@@ -17,8 +17,8 @@ curl -fsSL https://raw.githubusercontent.com/pennyMorant/command-tools/main/inst
 
 | 命令 | 作用 | 在哪里用 |
 | --- | --- | --- |
-| `kit ssh key` | 生成临时密钥，默认 24 小时失效 | Mac |
-| `kit ssh revoke` | 收回密钥 | Mac |
+| `kit ssh key` | 生成临时密钥并设置好，默认 24 小时失效 | 服务器或 Mac |
+| `kit ssh revoke` | 收回密钥 | 服务器或 Mac |
 | `kit server check` | 查看系统、资源、端口和域名指向，不做改动 | 服务器 |
 | `kit mbc settings` | 逐项填写 MBC WalkWith 的 R2 信息 | 服务器 |
 | `kit mbc install` | 安装 MBC WalkWith 的后端、网站和管理后台 | 服务器 |

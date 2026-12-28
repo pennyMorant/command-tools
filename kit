@@ -37,21 +37,19 @@ find_command() {
   printf '%s' "$file"
 }
 
-# all_commands：每行是“分类 命令”。
+# all_commands：每行是“分类 命令”，不列这台机器用不了的。
 all_commands() {
   local file
   for file in "$root"/commands/*/*.sh; do
     [[ -f "$file" ]] || continue
+    [[ "$(header "$file" where)" != "mac" || "$(uname -s)" == "Darwin" ]] || continue
     printf '%s %s\n' "$(basename "$(dirname "$file")")" "$(basename "$file" .sh)"
   done
 }
 
-place_name() {
-  case "$1" in
-    server) printf '服务器' ;;
-    mac) printf 'Mac' ;;
-    *) printf '都可以' ;;
-  esac
+# 在 Mac 上看时，标出要拿到服务器上用的命令。
+place_note() {
+  [[ "$(uname -s)" != "Darwin" || "$(header "$1" where)" != "server" ]] || printf '（服务器）'
 }
 
 list_commands() {
@@ -61,8 +59,7 @@ list_commands() {
     number=$((number + 1))
     [[ "$group" == "$last" ]] || printf '\n%s\n' "$group"
     last="$group"
-    printf '  %2d) %-10s %s（%s）\n' "$number" "$name" \
-      "$(header "$file" summary)" "$(place_name "$(header "$file" where)")"
+    printf '  %2d) %-10s %s\n' "$number" "$name" "$(header "$file" summary)$(place_note "$file")"
   done < <(all_commands)
 }
 
