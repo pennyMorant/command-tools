@@ -19,7 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/pennyMorant/command-tools/main/inst
 | --- | --- | --- |
 | `kit ssh key` | 生成临时密钥并设置好，默认 24 小时失效 | 服务器或 Mac |
 | `kit ssh revoke` | 收回密钥 | 服务器或 Mac |
-| `kit server check` | 查看系统、资源、端口和域名指向，不做改动 | 服务器 |
+| `kit server check` | 查看系统、资源和端口，不做改动 | 服务器 |
 
 ## 使用
 
