@@ -15,7 +15,7 @@ run() {
       *) die "不认识的选项：$1" ;;
     esac
   done
-  [[ -n "$name" ]] || name="$(ask "给这把密钥起个名字，例如 church" "temp")"
+  [[ -n "$name" ]] || name="$(ask "给这把密钥起个名字，例如 work" "temp")"
   [[ "$name" =~ ^[a-z0-9_]+$ ]] || die "名字只用小写字母、数字和下划线。"
   [[ -z "$hours" || "$hours" =~ ^[1-9][0-9]{0,4}$ ]] || die "--hours 要是数字。"
   if [[ "$(uname -s)" == "Linux" ]]; then

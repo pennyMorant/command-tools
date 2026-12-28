@@ -1,6 +1,6 @@
 # command-tools
 
-个人命令工具库：一个入口 `kit`，每个命令一个文件。Mac 和 Linux 都能用，不用装别的东西。
+通用操作命令的工具库：一个入口 `kit`，每个命令一个文件。Mac 和 Linux 都能用，不用装别的东西。
 
 ## 一键安装
 
@@ -20,8 +20,6 @@ curl -fsSL https://raw.githubusercontent.com/pennyMorant/command-tools/main/inst
 | `kit ssh key` | 生成临时密钥并设置好，默认 24 小时失效 | 服务器或 Mac |
 | `kit ssh revoke` | 收回密钥 | 服务器或 Mac |
 | `kit server check` | 查看系统、资源、端口和域名指向，不做改动 | 服务器 |
-| `kit mbc settings` | 逐项填写 MBC WalkWith 的 R2 信息 | 服务器 |
-| `kit mbc install` | 安装 MBC WalkWith 的后端、网站和管理后台 | 服务器 |
 
 ## 使用
 
@@ -67,6 +65,7 @@ run() {
 
 规则：
 
+- 只放通用的操作命令；某个项目自己的安装、部署命令放在那个项目里。
 - 命令之间不互相调用；两个命令都要用的，放进 `lib/common.sh`。
 - 不把密码、密钥、服务器地址写进文件，运行时再问。
 - 要能在 macOS 自带的 bash 3.2 上运行。
