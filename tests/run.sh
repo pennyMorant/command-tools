@@ -23,7 +23,7 @@ for file in "$root"/commands/*/*.sh; do
   grep -qxE 'server|mac|any' <<< "$(sed -n 's/^# where: *//p' "$file")" || fail "${file} 的 where 不对"
   grep -q '^run() {' "$file" || fail "${file} 没有 run"
   name="$(basename "$(dirname "$file")") $(basename "$file" .sh)"
-  grep -qE "^\\| \`kit (copy )?${name}\`" "${root}/README.md" || fail "README 的命令目录里没有 ${name}"
+  grep -qE "^\\| \`kit ${name}\`" "${root}/README.md" || fail "README 的命令目录里没有 ${name}"
 done
 
 [[ "$("$kit" help)" == *revoke* ]] || fail "帮助里没有列出命令"

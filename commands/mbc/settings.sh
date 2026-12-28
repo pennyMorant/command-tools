@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # summary: 逐项填写 MBC WalkWith 的存储（R2）信息，存成安装用的文件
 # where: server
-# usage: kit copy mbc settings
+# usage: kit mbc settings
 
 run() {
   local file="${HOME}/settings" endpoint public_bucket private_bucket id secret address

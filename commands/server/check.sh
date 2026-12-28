@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # summary: 查看服务器的系统、资源、端口和域名指向，不做改动
 # where: server
-# usage: kit copy server check [--domain example.org]
+# usage: kit server check [--domain example.org]
 
 port_user() {
   local found

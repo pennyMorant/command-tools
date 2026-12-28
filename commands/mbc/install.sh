@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # summary: 安装 MBC WalkWith 的后端、网站和管理后台
 # where: server
-# usage: kit copy mbc install [--domain example.org] [--email you@example.org]
-# usage: 先运行 kit copy mbc settings 填好存储信息
+# usage: kit mbc install [--domain example.org] [--email you@example.org]
+# usage: 先运行 kit mbc settings 填好存储信息
 
 run() {
   local domain="" email="" file="${HOME}/settings" script
@@ -13,7 +13,7 @@ run() {
       *) die "不认识的选项：$1" ;;
     esac
   done
-  [[ -f "$file" ]] || die "没有 ${file}。先运行 kit copy mbc settings。"
+  [[ -f "$file" ]] || die "没有 ${file}。先运行 kit mbc settings。"
   [[ -n "$domain" ]] || domain="$(ask "网站域名，例如 example.org")"
   [[ -n "$email" ]] || email="$(ask "管理员邮箱")"
   confirm "在这台服务器上安装 ${domain}？"

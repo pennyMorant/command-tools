@@ -1,14 +1,24 @@
 #!/usr/bin/env bash
-# 让 kit 在任何目录都能用：在 ~/.local/bin 里放一个链接。
+# 让 kit 在任何目录都能用：放一个链接，root 放在 /usr/local/bin，其他人放在
+# ~/.local/bin。
 # 在仓库里运行时用这个仓库；用 curl 运行时先把仓库下载到 ~/.command-tools。
 set -euo pipefail
 
 repository="https://github.com/pennyMorant/command-tools.git"
 bin="${HOME}/.local/bin"
+[[ "$(id -u)" -ne 0 ]] || bin="/usr/local/bin"
 
 die() {
   echo "错误：$*" >&2
   exit 1
+}
+
+install_git() {
+  [[ "$(id -u)" -eq 0 ]] && command -v apt-get > /dev/null \
+    || die "需要先安装 git，例如：sudo apt-get install -y git"
+  echo "正在安装 git……"
+  apt-get update -qq < /dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git ca-certificates < /dev/null > /dev/null
 }
 
 # 放在函数里，下载中断时不会只运行一半。
@@ -17,7 +27,7 @@ main() {
   [[ -z "$source" ]] || root="$(cd "$(dirname "$source")" && pwd)"
   if [[ -z "$root" || ! -f "${root}/kit" ]]; then
     root="${HOME}/.command-tools"
-    command -v git > /dev/null || die "需要先安装 git。"
+    command -v git > /dev/null || install_git
     if [[ -d "${root}/.git" ]]; then
       git -C "$root" pull -q --ff-only
     else
