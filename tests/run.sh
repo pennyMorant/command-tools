@@ -55,10 +55,13 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   refused "$kit" server check
 fi
 
-# 在仓库里安装，用的就是这个仓库；不盖掉别的程序。
-cp "${root}/install.sh" "$work/"
-"${work}/install.sh" > /dev/null
-[[ "$(readlink "${HOME}/.local/bin/kit")" == */kit ]] || fail "没有装好"
-rm "${HOME}/.local/bin/kit" && touch "${HOME}/.local/bin/kit"
-refused "${work}/install.sh"
+# 在仓库里安装，用的就是这个仓库；不盖掉别的程序。root 会装到真正的
+# /usr/local/bin，所以不试。
+if [[ "$(id -u)" -ne 0 ]]; then
+  cp "${root}/install.sh" "$work/"
+  "${work}/install.sh" > /dev/null
+  [[ "$(readlink "${HOME}/.local/bin/kit")" == */kit ]] || fail "没有装好"
+  rm "${HOME}/.local/bin/kit" && touch "${HOME}/.local/bin/kit"
+  refused "${work}/install.sh"
+fi
 echo "全部通过"
