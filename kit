@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# 个人命令工具库的入口。每个命令是 commands/分类/名字.sh 一个文件，放进去就能用。
+# 要能在 macOS 自带的 bash 3.2 上运行。
+set -Eeuo pipefail
+
+program="${BASH_SOURCE[0]}"
+while [[ -L "$program" ]]; do
+  folder="$(cd "$(dirname "$program")" && pwd)"
+  program="$(readlink "$program")"
+  [[ "$program" == /* ]] || program="${folder}/${program}"
+done
+root="$(cd "$(dirname "$program")" && pwd)"
+# shellcheck source=lib/common.sh
+. "${root}/lib/common.sh"
+
+usage() {
+  cat <<'TEXT'
+用法：
+  kit                      打开菜单
+  kit 分类 命令 [选项]     运行一个命令
+  kit copy 分类 命令 [选项]
+                           打包成一行放进剪贴板，到服务器上粘贴运行
+  kit help [分类 命令]     看说明
+  kit new 分类 命令        新建一个命令文件
+  kit update               更新工具库
+TEXT
+}
+
+# header FILE KEY：命令文件开头的 `# KEY: 内容`，可以有多行。
+header() { sed -n "1,/^[^#]/s/^# $2: *//p" "$1"; }
+
+# find_command 分类 命令：打印文件路径。
+find_command() {
+  local file="${root}/commands/${1:-}/${2:-}.sh"
+  [[ "${1:-}" =~ ^[a-z0-9_]+$ && "${2:-}" =~ ^[a-z0-9_]+$ && -f "$file" ]] \
+    || die "没有这个命令：${1:-} ${2:-}。运行 kit help 看全部命令。"
+  printf '%s' "$file"
+}
+
+# all_commands：每行是“分类 命令”。
+all_commands() {
+  local file
+  for file in "$root"/commands/*/*.sh; do
+    [[ -f "$file" ]] || continue
+    printf '%s %s\n' "$(basename "$(dirname "$file")")" "$(basename "$file" .sh)"
+  done
+}
+
+place_name() {
+  case "$1" in
+    server) printf '服务器' ;;
+    mac) printf 'Mac' ;;
+    *) printf '都可以' ;;
+  esac
+}
+
+list_commands() {
+  local group name file last="" number=0
+  while read -r group name; do
+    file="${root}/commands/${group}/${name}.sh"
+    number=$((number + 1))
+    [[ "$group" == "$last" ]] || printf '\n%s\n' "$group"
+    last="$group"
+    printf '  %2d) %-10s %s（%s）\n' "$number" "$name" \
+      "$(header "$file" summary)" "$(place_name "$(header "$file" where)")"
+  done < <(all_commands)
+}
+
+show_help() {
+  local file
+  if (($# == 0)); then
+    usage
+    list_commands
+    return
+  fi
+  file="$(find_command "$@")" || exit 1
+  printf '%s\n\n用法：\n' "$(header "$file" summary)"
+  header "$file" usage | sed 's/^/  /'
+}
+
+run_command() {
+  local file where
+  file="$(find_command "${1:-}" "${2:-}")" || exit 1
+  if [[ "${3:-}" == "-h" || "${3:-}" == "--help" ]]; then
+    show_help "$1" "$2"
+    return
+  fi
+  where="$(header "$file" where)"
+  if [[ "$where" == "server" && "$(uname -s)" != "Linux" ]]; then
+    die "这个命令要在服务器上运行。先运行 kit copy $*，再到服务器上粘贴。"
+  fi
+  [[ "$where" != "mac" || "$(uname -s)" == "Darwin" ]] || die "这个命令只能在 Mac 上运行。"
+  shift 2
+  # shellcheck disable=SC1090 # 要运行的命令
+  . "$file"
+  run "$@"
+}
+
+copy_command() {
+  local file arguments="" packed
+  file="$(find_command "${1:-}" "${2:-}")" || exit 1
+  [[ "$(header "$file" where)" != "mac" ]] || die "这个命令只能在 Mac 上运行，不用复制到服务器。"
+  shift 2
+  (($# == 0)) || arguments="$(printf ' %q' "$@")"
+  packed="$({
+    printf 'set -Eeuo pipefail\n'
+    cat "${root}/lib/common.sh" "$file"
+    printf '\nrun%s\n' "$arguments"
+  } | gzip -9 | base64 | tr -d '\n')"
+  # 直接读终端，所以命令里可以提问。
+  to_clipboard "bash -c \"\$(echo ${packed} | base64 -d | gzip -d)\""
+  ok "已复制。到服务器上粘贴，按回车。"
+}
+
+new_command() {
+  local file
+  [[ "${1:-}" =~ ^[a-z0-9_]+$ && "${2:-}" =~ ^[a-z0-9_]+$ ]] \
+    || die "用法：kit new 分类 命令，名字只用小写字母、数字和下划线。"
+  file="${root}/commands/$1/$2.sh"
+  [[ ! -e "$file" ]] || die "已经有了：${file}"
+  mkdir -p "$(dirname "$file")"
+  cat > "$file" <<TEXT
+# shellcheck shell=bash
+# summary: 一句话说明这个命令做什么
+# where: any
+# usage: kit $1 $2 [--name 名字]
+
+run() {
+  local name=""
+  while ((\$#)); do
+    case "\$1" in
+      --name) name="\$(option_value "\$@")"; shift 2 ;;
+      *) die "不认识的选项：\$1" ;;
+    esac
+  done
+  [[ -n "\$name" ]] || name="\$(ask "名字")"
+  ok "你好，\${name}"
+}
+TEXT
+  ok "已新建：${file}"
+}
+
+menu() {
+  local count number group name action
+  list_commands
+  count="$(all_commands | wc -l | tr -d ' ')"
+  printf '\n'
+  number="$(ask "输入编号" "q")"
+  [[ "$number" != "q" ]] || return 0
+  [[ "$number" =~ ^[0-9]{1,4}$ ]] && ((10#$number >= 1 && 10#$number <= count)) \
+    || die "没有这个编号：${number}"
+  read -r group name < <(all_commands | sed -n "$((10#$number))p")
+  show_help "$group" "$name"
+  printf '\n'
+  action="run_command"
+  if [[ "$(header "${root}/commands/${group}/${name}.sh" where)" == "server" \
+    && "$(uname -s)" != "Linux" ]]; then
+    action="copy_command"
+  fi
+  "$action" "$group" "$name"
+}
+
+case "${1:-}" in
+  "") if has_terminal; then menu; else show_help; fi ;;
+  help | -h | --help) shift; show_help "$@" ;;
+  copy) shift; copy_command "$@" ;;
+  new) shift; new_command "$@" ;;
+  update) git -C "$root" pull --ff-only ;;
+  *) run_command "$@" ;;
+esac
